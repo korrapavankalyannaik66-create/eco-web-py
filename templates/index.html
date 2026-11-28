@@ -1,1 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>EcoLoop - From E-Waste to a Cleaner, Greener Future</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .badge-pending { background:#fef3c7; color:#92400e; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+    .badge-rejected { background:#fee2e2; color:#991b1b; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+    .kv p { font-size:13px; margin: 6px 0; color:#334155; }
+    .kv strong { color:#0f172a; }
+    .pending-card { text-align:center; padding:40px 25px; }
+    .pending-card .big { font-size:56px; }
+    .btn-danger-sm { background:#dc2626; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; }
+    .btn-link-sm { color:#2563eb; font-weight:700; font-size:12px; text-decoration:none; }
+  </style>
+</head>
+<body>
 
+{% macro flashes() %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="alert alert-{{ category }}" style="margin-bottom: 15px;">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+{% endmacro %}
+
+  <!-- PUBLIC HERO LANDING PAGE WITH SLIDESHOW -->
+  {% if page == 'landing' %}
+  <header class="hero-navbar">
+    <a href="{{ url_for('home') }}" class="hero-brand">EcoL<span>oo</span>p</a>
+    <nav class="hero-links">
+      <a href="#home">Home</a>
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#impact">Impact</a>
+      <a href="#contact">Contact</a>
+      <a href="{{ url_for('login') }}" class="btn-recycle-nav">🍃 Recycle Today</a>
+    </nav>
+  </header>
+
+  <div class="hero-wrapper" id="home">
+    <div class="hero-leaf-top-left">🌿</div>
+    <div class="hero-leaf-top-right">🍃</div>
+
+    <div class="carousel-container">
+
+      <!-- SLIDE 1 -->
+      <div class="carousel-slide active">
+        <div class="hero-content">
+          <div class="hero-tag">Together for a Greener Tomorrow</div>
+          <h1 class="hero-title">From E-Waste to<br>a <span>Cleaner, Greener Future</span></h1>
+          <p class="hero-desc">EcoLoop helps you responsibly recycle your electronic waste, giving it a new life and reducing environmental impact.</p>
+
+          <div class="hero-features">
+            <div class="feature-box">
+              <div class="feature-icon-circle">🍃</div>
+              <div class="feature-text">Eco-Friendly<br>Process</div>
+            </div>
+            <div class="feature-box">
+              <div class="feature-icon-circle">🛡️</div>
+              <div class="feature-text">Secure<br>&amp; Reliable</div>
+            </div>
+            <div class="feature-box">
+              <div class="feature-icon-circle">♻️</div>
+              <div class="feature-text">Responsible<br>Recycling</div>
+            </div>
+            <div class="feature-box">
+              <div class="feature-icon-circle">🌍</div>
+              <div class="feature-text">A Cleaner<br>Planet</div>
+            </div>
+          </div>
+
+          <a href="{{ url_for('login') }}" class="btn-start-hero">Start Recycling →</a>
+        </div>
+
+        <div class="hero-graphics">
+          <div class="graphic-composition">
+            <div class="globe-bg">🌍</div>
+            <div class="recycling-arrow-overlay">♻️</div>
+
+            <div class="ewaste-stack">
+              <div class="ewaste-card"><div class="icon">💻</div><div class="label">Laptop</div></div>
+              <div class="ewaste-card"><div class="icon">🖥️</div><div class="label">Desktop PC</div></div>
+              <div class="ewaste-card"><div class="icon">💾</div><div class="label">Hard Drives</div></div>
+              <div class="ewaste-card"><div class="icon">📱</div><div class="label">Smartphone</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 2 -->
+      <div class="carousel-slide">
+        <div class="hero-content">
+          <div class="hero-tag">Certified Recycling Solutions</div>
+          <h1 class="hero-title">Smart IT &amp; Hardware<br><span>E-Waste Recycling</span></h1>
+          <p class="hero-desc">Connecting sellers directly with certified plants for laptops, circuit boards, batteries, and appliances.</p>
+          <a href="{{ url_for('login') }}" class="btn-start-hero">Explore Rates →</a>
+        </div>
+
+        <div class="hero-graphics">
+          <div class="slide2-leaf-tree">
+            <div class="leaf-grid-box"><div class="icon">💡</div><h4>Eco Energy</h4></div>
+            <div class="leaf-grid-box"><div class="icon">💾</div><h4>Hard Drives</h4></div>
+            <div class="leaf-grid-box"><div class="icon">🖨️</div><h4>Printers</h4></div>
+            <div class="leaf-grid-box"><div class="icon">♻️</div><h4>Zero Waste</h4></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 3 -->
+      <div class="carousel-slide">
+        <div class="hero-content">
+          <div class="hero-tag">Circular Economy</div>
+          <h1 class="hero-title">Recycle <span>Every Component</span> Safely</h1>
+          <p class="hero-desc">Prevent toxic soil contamination. Government inspectors verify physical compliance at every stage.</p>
+          <a href="{{ url_for('login') }}" class="btn-start-hero">Schedule Pickup →</a>
+        </div>
+
+        <div class="hero-graphics">
+          <div class="slide3-eco-triangle">
+            <div class="triangle-leaf-loop">♻️</div>
+            <div class="triangle-center-pile">📺💻<br><small style="font-size: 14px; font-weight: bold; color: #059669;">e-Waste</small></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 4 -->
+      <div class="carousel-slide">
+        <div class="hero-content">
+          <div class="hero-tag">Doorstep Collection</div>
+          <h1 class="hero-title">Turn Unused Tech<br><span>Into Instant Cash</span></h1>
+          <p class="hero-desc">Schedule e-waste pickups directly from your location with real-time GPS tracking and transparent payouts.</p>
+          <a href="{{ url_for('login') }}" class="btn-start-hero">Book Collection →</a>
+        </div>
+
+        <div class="hero-graphics">
+          <div class="slide4-bin-container">
+            <div class="bin-top-overflow">💻📱🔌</div>
+            <div class="bin-body">🗑️</div>
+            <p style="font-weight: 800; font-size: 16px; margin-top: 10px;">Safe Disposal Station</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDESHOW INDICATOR DOTS -->
+      <div class="carousel-controls">
+        <div class="carousel-dot active" onclick="setSlide(0)"></div>
+        <div class="carousel-dot" onclick="setSlide(1)"></div>
+        <div class="carousel-dot" onclick="setSlide(2)"></div>
+        <div class="carousel-dot" onclick="setSlide(3)"></div>
+      </div>
+
+    </div>
+
+    <div class="hero-wave-bottom">
+      <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
+        <path d="M0,0 C150,90 350,-40 500,60 C650,160 900,10 1200,40 L1200,120 L0,120 Z" fill="#059669" opacity="0.2"></path>
+        <path d="M0,30 C300,110 600,10 1200,60 L1200,120 L0,120 Z" fill="#f0fdf4"></path>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.carousel-slide');
+    const dots = document.querySelectorAll('.carousel-dot');
+
+    function setSlide(index) {
+      slides.forEach(s => s.classList.remove('active'));
+      dots.forEach(d => d.classList.remove('active'));
+      currentSlide = index;
+      slides[currentSlide].classList.add('active');
+      dots[currentSlide].classList.add('active');
+    }
+
+    setInterval(() => {
+      let next = (currentSlide + 1) % slides.length;
+      setSlide(next);
+    }, 5000);
+  </script>
+
+  <!-- ABOUT SECTION -->
+  <section class="public-section" id="about">
+    <div class="section-subtitle">Who We Are</div>
+    <h2 class="section-title">About EcoLoop Platform</h2>
+    <div class="info-cards-grid">
+      <div class="info-card">
+        <h3>🏛️ Govt Regulated Oversight</h3>
+        <p>Every transaction is monitored and verified by registered Government Officers to ensure zero toxic waste dumping.</p>
+      </div>
+      <div class="info-card">
+        <h3>🏭 Certified Recyclers</h3>
+        <p>We connect sellers directly with authorised recycling companies, guaranteeing proper extraction of precious metals.</p>
+      </div>
+      <div class="info-card">
+        <h3>💰 Fair Market Value</h3>
+        <p>Real-time base pricing for laptops, mobile phones, PCB circuit boards, and copper wiring with transparent payouts.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES SECTION -->
+  <section class="public-section" id="services">
+    <div class="section-subtitle">What We Offer</div>
+    <h2 class="section-title">Our Recycling Services</h2>
+    <div class="info-cards-grid">
+      <div class="info-card">
+        <h3>📦 Doorstep Pickup</h3>
+        <p>Schedule e-waste pickups directly from your location with real-time GPS route tracking.</p>
+      </div>
+      <div class="info-card">
+        <h3>🛡 Data Destruction</h3>
+        <p>Secure hardware destruction and disk wipe certifications before recycling processing.</p>
+      </div>
+      <div class="info-card">
+        <h3>💳 Instant Disbursal</h3>
+        <p>Direct payouts via UPI or Bank Transfer immediately after physical material inspection.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS SECTION -->
+  <section class="public-section" id="how-it-works">
+    <div class="section-subtitle">Simple 4-Step Journey</div>
+    <h2 class="section-title">How EcoLoop Works</h2>
+    <div class="steps-flex">
+      <div class="step-item">
+        <div class="step-num">01</div>
+        <h4>Register &amp; Verify ID</h4>
+        <p style="font-size: 13px; color: #64748b; margin-top: 4px;">Sign up with your ID proof. A Govt Inspector verifies it and you get an email + SMS.</p>
+      </div>
+      <div class="step-item">
+        <div class="step-num">02</div>
+        <h4>Submit E-Waste</h4>
+        <p style="font-size: 13px; color: #64748b; margin-top: 4px;">Select item quantities and pick your preferred pickup date.</p>
+      </div>
+      <div class="step-item">
+        <div class="step-num">03</div>
+        <h4>Govt Inspection</h4>
+        <p style="font-size: 13px; color: #64748b; margin-top: 4px;">Inspector verifies physical materials for environmental compliance.</p>
+      </div>
+      <div class="step-item">
+        <div class="step-num">04</div>
+        <h4>Receive Payment</h4>
+        <p style="font-size: 13px; color: #64748b; margin-top: 4px;">Company disburses payment directly to your account ledger.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPACT SECTION -->
+  <section class="public-section" id="impact">
+    <div class="section-subtitle">Environmental Footprint</div>
+    <h2 class="section-title">Our Green Impact</h2>
+    <div class="info-cards-grid">
+      <div class="info-card">
+        <h3 style="font-size: 32px;">50+ Tons</h3>
+        <p>E-waste diverted from landfill soil contamination.</p>
+      </div>
+      <div class="info-card">
+        <h3 style="font-size: 32px;">100%</h3>
+        <p>Govt regulated and verified hazardous material handling.</p>
+      </div>
+      <div class="info-card">
+        <h3 style="font-size: 32px;">₹10L+</h3>
+        <p>Disbursed directly to local e-waste sellers and dealers.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT SECTION -->
+  <section class="public-section" id="contact">
+    <div class="section-subtitle">Get In Touch</div>
+    <h2 class="section-title">Contact EcoLoop Support</h2>
+    <div class="info-cards-grid" style="grid-template-columns: repeat(2, 1fr);">
+      <div class="info-card">
+        <h3>📧 Official Email</h3>
+        <p>korrapavankalyannaik66@gmail.com</p>
+      </div>
+      <div class="info-card">
+        <h3>📞 Toll-Free Helpline</h3>
+        <p> +91 7981977404</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="public-footer">
+    <p>© 2026 EcoLoop E-Waste Management Platform. Government Regulated &amp; Certified Recycling System.</p>
+  </footer>
+
+  <!-- LOGIN PAGE (SELLER & COMPANY ADMIN) -->
+  <!-- SEPARATE LOGIN PORTALS PAGE -->
+  {% elif page == 'login' %}
+  <div class="auth-page-container">
+    <div class="login-shell">
+      <div class="login-topbar">
+        <a href="{{ url_for('home') }}" class="btn-back-home" title="Back to Home">
+          <span class="back-icon">🏠</span>
+          <span>← Back to Home</span>
+        </a>
+      </div>
+
+      <div class="login-header">
+        <h1>🌱 EcoLoop Login Portals</h1>
+        <p>Select your role login portal below to sign in</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }}" style="max-width: 600px; width: 100%; margin: 0 auto 20px auto;">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <div class="boxes-grid login-two-col">
+
+        <!-- SELLER LOGIN BOX -->
+        <div class="login-box-card">
+          <div>
+            <div class="login-box-header">
+              <div class="icon">👨‍💼</div>
+              <h3>Seller Portal</h3>
+              <p>For individuals &amp; scrap dealers selling e-waste</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('login') }}">
+              <input type="hidden" name="role" value="Seller">
+
+              <div class="auth-form-group">
+                <label for="seller_email">Seller Email</label>
+                <div class="auth-input-wrapper">
+                  <span class="icon">✉️</span>
+                  <input id="seller_email" type="email" name="email" placeholder="seller@demo.com" required autocomplete="off">
+                </div>
+              </div>
+
+              <div class="auth-form-group">
+                <label for="seller_password">Password</label>
+                <div class="auth-input-wrapper has-toggle">
+                  <span class="icon">🔒</span>
+                  <input id="seller_password" type="password" name="password" placeholder="••••••••" required autocomplete="off">
+                  <button type="button" class="password-toggle-btn" onclick="toggleLoginPassword('seller_password', this)" aria-label="Toggle seller password visibility" title="Show / Hide Password">👁️</button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-auth-submit">Login as Seller →</button>
+            </form>
+          </div>
+
+          <div class="login-card-footer">
+            <p>New Seller?</p>
+            <a href="{{ url_for('register_seller') }}" class="btn-link" style="color: #10b981;">Register Seller Account</a>
+          </div>
+        </div>
+
+        <!-- COMPANY ADMIN LOGIN BOX -->
+        <div class="login-box-card">
+          <div>
+            <div class="login-box-header">
+              <div class="icon">🏢</div>
+              <h3>Company Admin Portal</h3>
+              <p>For registered recycling company managers</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('login') }}">
+              <input type="hidden" name="role" value="Admin">
+
+              <div class="auth-form-group">
+                <label for="admin_email">Admin Email</label>
+                <div class="auth-input-wrapper">
+                  <span class="icon">✉️</span>
+                  <input id="admin_email" type="email" name="email" placeholder="admin@demo.com" required autocomplete="off">
+                </div>
+              </div>
+
+              <div class="auth-form-group">
+                <label for="admin_password">Password</label>
+                <div class="auth-input-wrapper has-toggle">
+                  <span class="icon">🔒</span>
+                  <input id="admin_password" type="password" name="password" placeholder="••••••••" required autocomplete="off">
+                  <button type="button" class="password-toggle-btn" onclick="toggleLoginPassword('admin_password', this)" aria-label="Toggle admin password visibility" title="Show / Hide Password">👁️</button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-auth-submit btn-admin-submit">Login as Admin →</button>
+            </form>
+          </div>
+
+          <div class="login-card-footer">
+            <p>New Company?</p>
+            <a href="{{ url_for('register_admin') }}" class="btn-link" style="color: #fbbf24;">Register Company Admin</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SELLER REGISTRATION -->
+  {% elif page == 'register_seller' %}
+  <div class="auth-page-container">
+    <div style="background: #111827; border-radius: 24px; padding: 35px; width: 100%; max-width: 500px; color: white;">
+      <h2 style="font-size: 26px; font-weight: 800;">Seller Sign Up 👨‍💼</h2>
+      <p style="font-size: 13px; color: #9ca3af; margin-bottom: 20px;">Register to sell e-waste to certified recyclers. A Govt Inspector must verify your ID proof before you can sell.</p>
+      {{ flashes() }}
+
+      <form method="POST" action="{{ url_for('register_seller') }}" enctype="multipart/form-data">
+        <div class="auth-form-group"><label>Full Name</label><div class="auth-input-wrapper"><span class="icon">👤</span><input type="text" name="name" required placeholder="Full Name"></div></div>
+        <div class="auth-form-group"><label>Email Address</label><div class="auth-input-wrapper"><span class="icon">✉️</span><input type="email" name="email" required placeholder="seller@example.com"></div></div>
+        <div class="auth-form-group"><label>Mobile Number (for verification SMS)</label><div class="auth-input-wrapper"><span class="icon">📞</span><input type="tel" name="phone" required placeholder="9876543210"></div></div>
+        <div class="auth-form-group"><label>Shop City / Location</label><div class="auth-input-wrapper"><span class="icon">📍</span><input type="text" name="location" required placeholder="Vijayawada, AP"></div></div>
+        <div class="auth-form-group"><label>Govt ID Number</label><div class="auth-input-wrapper"><span class="icon">🪪</span><input type="text" name="gov_id" required placeholder="Govt ID Number"></div></div>
+        <div class="auth-form-group"><label>Upload ID Proof (JPG, PNG or PDF, max 5 MB)</label><div class="auth-input-wrapper"><span class="icon">📄</span><input type="file" name="id_file" required accept=".jpg,.jpeg,.png,.pdf" style="padding-left: 42px;"></div></div>
+        <div class="auth-form-group"><label>Password (min 8 characters)</label><div class="auth-input-wrapper"><span class="icon">🔒</span><input type="password" name="password" required minlength="8" placeholder="••••••••"></div></div>
+
+        <input type="hidden" name="latitude" id="regLat">
+        <input type="hidden" name="longitude" id="regLng">
+        <p style="font-size: 12px; color: #9ca3af; margin: 6px 0 12px;">
+          <a href="#" onclick="captureRegGPS(); return false;" class="btn-link" style="color: #10b981;">📍 Share my GPS location (helps the inspector verify you)</a><br>
+          <span id="regGpsStatus"></span>
+        </p>
+
+        <button type="submit" class="btn-auth-submit" style="margin-top: 10px;">Submit for Verification →</button>
+      </form>
+      <a href="{{ url_for('login') }}" class="btn-link" style="margin-top: 15px; display: block; text-align: center; color: #10b981;">Back to Log In</a>
+    </div>
+  </div>
+
+  <!-- ADMIN REGISTRATION -->
+  {% elif page == 'register_admin' %}
+  <div class="auth-page-container">
+    <div style="background: #111827; border-radius: 24px; padding: 35px; width: 100%; max-width: 500px; color: white;">
+      <h2 style="font-size: 26px; font-weight: 800;">Company Admin Sign Up 🏢</h2>
+      <p style="font-size: 13px; color: #9ca3af; margin-bottom: 20px;">Register your e-waste recycling plant. Your GST and ID proof must be verified by a Govt Inspector before you can trade.</p>
+      {{ flashes() }}
+
+      <form method="POST" action="{{ url_for('register_admin') }}" enctype="multipart/form-data">
+        <div class="auth-form-group"><label>Company Name</label><div class="auth-input-wrapper"><span class="icon">🏬</span><input type="text" name="company_name" required placeholder="EcoLoop Solutions"></div></div>
+        <div class="auth-form-group"><label>GST Number</label><div class="auth-input-wrapper"><span class="icon">📜</span><input type="text" name="company_gst" required placeholder="37AAAAA1234A1Z1"></div></div>
+        <div class="auth-form-group"><label>City Location</label><div class="auth-input-wrapper"><span class="icon">📍</span><input type="text" name="location" required placeholder="Hyderabad, TS"></div></div>
+        <div class="auth-form-group"><label>Admin Name</label><div class="auth-input-wrapper"><span class="icon">👤</span><input type="text" name="name" required placeholder="Priya Sharma"></div></div>
+        <div class="auth-form-group"><label>Official Email</label><div class="auth-input-wrapper"><span class="icon">✉️</span><input type="email" name="email" required placeholder="admin@company.com"></div></div>
+        <div class="auth-form-group"><label>Mobile Number (for verification SMS)</label><div class="auth-input-wrapper"><span class="icon">📞</span><input type="tel" name="phone" required placeholder="9876543210"></div></div>
+        <div class="auth-form-group"><label>Admin Govt ID Number</label><div class="auth-input-wrapper"><span class="icon">🪪</span><input type="text" name="gov_id" required placeholder="Govt ID Number"></div></div>
+        <div class="auth-form-group"><label>Upload ID Proof (JPG, PNG or PDF, max 5 MB)</label><div class="auth-input-wrapper"><span class="icon">📄</span><input type="file" name="id_file" required accept=".jpg,.jpeg,.png,.pdf" style="padding-left: 42px;"></div></div>
+        <div class="auth-form-group"><label>Password (min 8 characters)</label><div class="auth-input-wrapper"><span class="icon">🔒</span><input type="password" name="password" required minlength="8" placeholder="••••••••"></div></div>
+
+        <input type="hidden" name="latitude" id="regLat">
+        <input type="hidden" name="longitude" id="regLng">
+        <p style="font-size: 12px; color: #9ca3af; margin: 6px 0 12px;">
+          <a href="#" onclick="captureRegGPS(); return false;" class="btn-link" style="color: #fbbf24;">📍 Share my GPS location (helps the inspector verify you)</a><br>
+          <span id="regGpsStatus"></span>
+        </p>
+
+        <button type="submit" class="btn-auth-submit" style="margin-top: 10px; background: linear-gradient(135deg, #d97706, #b45309);">Submit for Verification →</button>
+      </form>
+      <a href="{{ url_for('login') }}" class="btn-link" style="margin-top: 15px; display: block; text-align: center; color: #fbbf24;">Back to Log In</a>
+    </div>
+  </div>
+
+  <!-- MAIN LOGGED-IN APP NAVBAR & USER DASHBOARDS -->
+  {% else %}
+  <header class="navbar">
+    <a href="{{ url_for('dashboard') }}" class="nav-brand">🌱 EcoLoop</a>
+    <div class="nav-links">
+      {% if user['status'] == 'Active' %}
+        <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+        {% if user['role'] == 'Seller' %}
+          <a href="{{ url_for('sell') }}">🛍️ Sell E-Waste</a>
+        {% elif user['role'] == 'Admin' %}
+          <a href="{{ url_for('products') }}">📦 Rates &amp; Products</a>
+          <a href="{{ url_for('sellers') }}">👥 Sellers Directory</a>
+          <a href="{{ url_for('payments') }}">💳 Payments Gateway</a>
+        {% endif %}
+        <a href="{{ url_for('history') }}">📜 Past Records</a>
+        <a href="{{ url_for('settings') }}">⚙️ Settings</a>
+        <a href="{{ url_for('help_page') }}">❓ Help</a>
+      {% else %}
+        <a href="{{ url_for('dashboard') }}">⏳ Verification Status</a>
+      {% endif %}
+      <a href="{{ url_for('logout') }}" style="background: #fee2e2; color: #991b1b;">Logout</a>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ category }}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% if user['status'] != 'Active' %}
+      <div class="card pending-card" style="margin-top: 20px;">
+        {% if user['status'] == 'Rejected' %}
+          <div class="big">❌</div>
+          <h2>Verification Rejected</h2>
+          <p style="margin-top: 10px; color: #475569;">The Govt Inspector could not verify your {{ 'GST / ' if user['role'] == 'Admin' else '' }}ID proof.</p>
+          <p style="margin-top: 10px;"><strong>Reason:</strong> {{ user.reject_reason or 'Not specified' }}</p>
+          <p style="margin-top: 14px; font-size: 13px; color: #64748b;">Please contact support at 1800-326-5667, or register again with a valid ID proof.</p>
+        {% else %}
+          <div class="big">⏳</div>
+          <h2>Verification Pending</h2>
+          <p style="margin-top: 10px; color: #475569;">Hi <strong>{{ user.name }}</strong>, your account was created and your ID proof has been sent to the Govt Inspector.</p>
+          <p style="margin-top: 10px; color: #475569;">You will get an <strong>email and SMS</strong> as soon as it is verified. Until then you cannot {{ 'sell e-waste' if user['role'] == 'Seller' else 'manage rates or payments' }}.</p>
+          <p style="margin-top: 14px;"><span class="badge-pending">Awaiting Inspector Approval</span></p>
+          <p style="margin-top: 14px; font-size: 12px; color: #64748b;">Submitted ID: <code>{{ user.gov_id or '-' }}</code>{% if user['role'] == 'Admin' %} | GST: <code>{{ user.company_gst or '-' }}</code>{% endif %}</p>
+        {% endif %}
+      </div>
+
+    {% elif page == 'dashboard' %}
+
+      <!-- LOGGED-IN SELLER DASHBOARD HERO -->
+      {% if user['role'] == 'Seller' %}
+      <div class="profile-banner">
+        <div>
+          <h2>👨‍💼 Seller Console: {{ user['name'] }}</h2>
+          <p>Status: <span class="badge badge-active">{{ user['status'] }}</span> | City: <strong>{{ user.location or 'Not Set' }}</strong></p>
+          <p style="font-size: 13px; margin-top: 6px;">Sell your laptop, mobile phone, and circuit board e-waste directly to certified recyclers.</p>
+        </div>
+        <a href="{{ url_for('sell') }}" class="btn-action">🛍️ Start Selling</a>
+      </div>
+
+      <h2>Seller Activity Overview</h2>
+      <div class="grid-4" style="margin-top: 15px;">
+        <div class="stat-card"><h3>{{ transactions|selectattr('seller_email', 'equalto', user.email)|list|length }}</h3><p>My Total Requests</p></div>
+        <div class="stat-card"><h3>{{ transactions|selectattr('seller_email', 'equalto', user.email)|selectattr('status', 'equalto', 'In Progress')|list|length }}</h3><p>Pending Inspections</p></div>
+        <div class="stat-card"><h3>{{ transactions|selectattr('seller_email', 'equalto', user.email)|selectattr('status', 'equalto', 'Verified')|list|length }}</h3><p>Approved &amp; Ready</p></div>
+        <div class="stat-card"><h3>{{ transactions|selectattr('seller_email', 'equalto', user.email)|selectattr('status', 'equalto', 'Paid')|list|length }}</h3><p>Paid Out</p></div>
+      </div>
+
+      <!-- LOGGED-IN ADMIN DASHBOARD HERO -->
+      {% elif user['role'] == 'Admin' %}
+      <div class="profile-banner" style="background: linear-gradient(135deg, #d97706, #b45309);">
+        <div>
+          <h2>🏢 Recycling Company Admin: {{ user['name'] }}</h2>
+          <p>Plant: <strong>{{ user.company_name or 'EcoLoop Solutions' }}</strong> | Status: <span class="badge badge-active">{{ user['status'] }}</span></p>
+          <p style="font-size: 13px; margin-top: 6px;">Manage e-waste item rates, seller requests, and disburse instant payouts.</p>
+        </div>
+        <a href="{{ url_for('products') }}" class="btn-action" style="color: #b45309;">📦 Adjust Prices</a>
+      </div>
+
+      <h2>Plant Management Overview</h2>
+      <div class="grid-4" style="margin-top: 15px;">
+        <div class="stat-card"><h3>{{ transactions|length }}</h3><p>Total Platform Requests</p></div>
+        <div class="stat-card"><h3>{{ transactions|selectattr('status', 'equalto', 'Verified')|list|length }}</h3><p>Pending Payouts</p></div>
+        <div class="stat-card"><h3>{{ transactions|selectattr('status', 'equalto', 'Paid')|list|length }}</h3><p>Completed Transactions</p></div>
+        <div class="stat-card"><h3>8</h3><p>Managed Base Items</p></div>
+      </div>
+      {% endif %}
+
+    <!-- SELLER PORTAL -->
+    {% elif page == 'sell' %}
+      <h2>Step 1: Choose Recycling Partner Company</h2>
+      <div class="grid-3" style="margin-top: 15px;">
+        {% for c in companies %}
+        <a href="{{ url_for('company_detail', comp_id=c.id) }}" class="company-card">
+          <h3>🏢 {{ c.name }}</h3>
+          <p style="font-size: 12px; color: #64748b;">{{ c.description }}</p>
+          <p style="font-size: 12px; margin-top: 8px;"><strong>GST:</strong> {{ c.gst }}</p>
+          <p style="font-size: 12px;"><strong>City:</strong> {{ c.location }}</p>
+          <p style="color: #059669; font-weight: bold; margin-top: 8px;">Bonus Rate: +{{ c.bonus }}%</p>
+        </a>
+        {% endfor %}
+      </div>
+
+    {% elif page == 'company_detail' %}
+      <h2>Step 2: Request Pickup From {{ company.name }}</h2>
+      <form method="POST" action="{{ url_for('sell') }}" class="card" style="margin-top: 15px;">
+        <input type="hidden" name="company_id" value="{{ company.id }}">
+        <div class="form-group"><label>Scheduled Pickup Date</label><input type="date" name="pickup_date" required></div>
+        <h3>Select E-Waste Quantities</h3>
+        <table class="data-table">
+          <thead><tr><th>Item</th><th>Base Rate</th><th>Quantity</th></tr></thead>
+          <tbody>
+            {% for p in products %}
+            <tr>
+              <td>{{ p.name }}</td>
+              <td>₹{{ p.rate }}/{{ p.unit }}</td>
+              <td><input type="number" name="qty_{{ p.id }}" min="0" placeholder="0" style="width: 80px; text-align: center;"></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <button type="submit" class="btn-submit" style="margin-top: 15px;">Submit Pickup Request</button>
+      </form>
+
+    <!-- ADMIN PRODUCTS PRICE ADJUSTMENT -->
+    {% elif page == 'products' %}
+      <h2>📦 Product Base Rates Management</h2>
+      <div class="card" style="margin-top: 15px;">
+        <table class="data-table">
+          <thead><tr><th>Product Name</th><th>Unit</th><th>Base Rate (₹)</th><th>Update Rate</th></tr></thead>
+          <tbody>
+            {% for p in products %}
+            <tr>
+              <td><strong>{{ p.name }}</strong></td>
+              <td>{{ p.unit }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('products') }}" style="display: flex; gap: 8px; align-items: center;">
+                  <input type="hidden" name="product_id" value="{{ p.id }}">
+                  <input type="number" name="rate" value="{{ p.rate }}" min="0" required style="width: 100px; padding: 6px;">
+                  <button type="submit" class="btn-submit" style="width: auto; padding: 6px 12px; font-size: 11px;">Save Price</button>
+                </form>
+              </td>
+              <td><span class="badge badge-active">Live Active</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    <!-- ADMIN: VERIFIED SELLERS DIRECTORY -->
+    {% elif page == 'sellers' %}
+      <h2>👥 Verified Sellers Directory</h2>
+      <div class="card" style="margin-top: 15px;">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Location</th><th>Verified On</th></tr></thead>
+          <tbody>
+            {% for s in sellers %}
+            <tr>
+              <td><strong>{{ s.name }}</strong></td>
+              <td>{{ s.email }}</td>
+              <td>{{ s.phone or '-' }}</td>
+              <td>📍 {{ s.location or 'N/A' }}</td>
+              <td>{{ s.verified_at or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center; color:#64748b;">No verified sellers yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% elif page == 'payments' %}
+      <h2>💳 Seller Payouts Gateway</h2>
+      <div class="card" style="margin-top: 15px;">
+        <table class="data-table">
+          <thead><tr><th>Req ID</th><th>Seller Details</th><th>Payout</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for t in transactions %}
+            <tr>
+              <td><strong>{{ t.id }}</strong></td>
+              <td>{{ t.seller }}<br><small>{{ t.seller_phone }}</small></td>
+              <td><strong>₹{{ t.payout }}</strong></td>
+              <td>
+                <form method="POST" action="{{ url_for('payments') }}" style="display: flex; gap: 5px;">
+                  <input type="hidden" name="req_id" value="{{ t.id }}">
+                  <select name="method"><option value="UPI">UPI</option><option value="Bank Transfer">Bank Transfer</option></select>
+                  <button type="submit" class="btn-submit" style="padding: 4px 8px; font-size: 11px; width: auto;">Disburse Payout</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% elif page == 'history' %}
+      <h2>📜 Transaction History Ledger</h2>
+      <div class="card" style="margin-top: 15px;">
+        <table class="data-table">
+          <thead><tr><th>Request ID</th><th>Seller</th><th>Company</th><th>Items</th><th>Payout</th><th>Status</th><th>Method</th><th>Txn Ref ID</th></tr></thead>
+          <tbody>
+            {% for t in transactions %}
+            <tr>
+              <td><strong>{{ t.id }}</strong></td>
+              <td>{{ t.seller }}</td>
+              <td>{{ t.company }}</td>
+              <td><small>{{ t.items }}</small></td>
+              <td><strong>₹{{ t.payout }}</strong></td>
+              <td><span class="badge badge-active">{{ t.status }}</span></td>
+              <td>{{ t.payment_method }}</td>
+              <td><code>{{ t.txn_ref }}</code></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% elif page == 'settings' %}
+      <h2>⚙️ Account Profile Settings</h2>
+      <div class="card" style="margin-top: 15px;">
+        <form method="POST" action="{{ url_for('settings') }}">
+          <div class="form-group"><label>Full Name</label><input type="text" name="name" value="{{ user.name }}"></div>
+          <div class="form-group"><label>Phone Number</label><input type="text" name="phone" value="{{ user.phone or '' }}"></div>
+          <div class="form-group"><label>Registered City / Location</label><input type="text" name="location" value="{{ user.location or '' }}"></div>
+          <button type="submit" class="btn-submit" style="width: auto; padding: 8px 16px;">Save Settings</button>
+        </form>
+      </div>
+
+    {% elif page == 'help' %}
+      <h2>❓ Help &amp; Support Center</h2>
+      <div class="card" style="margin-top: 15px;">
+        <h3>Frequently Asked Questions</h3>
+        <p style="font-size: 13px; color: #475569; margin-top: 8px;"><strong>Why can't I sell yet?</strong><br>New Sellers and Company Admins must be verified. A Govt Inspector checks your ID proof, and you get an email and SMS when your account is approved.</p>
+        <p style="font-size: 13px; color: #475569; margin-top: 8px;"><strong>How do payouts work?</strong><br>Once you request a pickup, the Government Inspector approves material inspection. Upon verification, the company releases funds to your payment method.</p>
+      </div>
+    {% endif %}
+
+  </main>
+
+  <!-- FLOATING MAP ICON WIDGET (BOTTOM-LEFT CORNER) -->
+  <div class="map-widget-bubble" onclick="toggleMapWindow()" title="Live Location Map">📍</div>
+
+  <div class="map-window" id="mapWindow">
+    <div class="map-header">
+      <span>📍 Registered City Location</span>
+      <span style="cursor: pointer;" onclick="toggleMapWindow()">✕</span>
+    </div>
+
+    <div style="padding: 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 11px;">
+      <p id="geoStatus" style="color: #64748b; margin-bottom: 6px;">Locating registered city: <strong>{{ user.location if user else 'Default Location' }}</strong></p>
+      <button id="trackBtn" class="btn-submit" style="padding: 5px 10px; font-size: 11px;" onclick="useDeviceGPS()">Switch to Device Live GPS</button>
+    </div>
+
+    <div id="map" style="flex: 1; width: 100%;"></div>
+  </div>
+  {% endif %}
+
+  <!-- GLOBAL ALWAYS-ON AI SUPPORT CHAT WIDGET -->
+  <div class="ai-widget-bubble" onclick="toggleAIChat()" title="AI Support Assistant">🤖</div>
+
+  <div class="ai-chat-window" id="aiChatWindow">
+    <div class="ai-chat-header">
+      <span>🤖 EcoLoop AI Support</span>
+      <span style="cursor: pointer;" onclick="toggleAIChat()">✕</span>
+    </div>
+
+    <div class="ai-chat-messages" id="aiChatMessages">
+      <div class="chat-msg bot">
+        👋 Hi! I'm your EcoLoop AI Assistant. Ask me anything about e-waste rates, scheduling pickups, account verification, government inspection rules, or payouts!
+      </div>
+    </div>
+
+    <div class="ai-chat-input-area">
+      <input type="text" id="aiUserPrompt" placeholder="Type your question..." onkeypress="handleKeyPress(event)">
+      <button onclick="sendAIMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    // ---- CSRF: add the token to every POST form and every fetch() call ----
+    const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
+    document.querySelectorAll('form').forEach(f => {
+      if ((f.getAttribute('method') || '').toLowerCase() === 'post') {
+        const i = document.createElement('input');
+        i.type = 'hidden'; i.name = '_csrf'; i.value = CSRF_TOKEN;
+        f.appendChild(i);
+      }
+    });
+
+    // ---- GPS capture on the registration forms ----
+    function captureRegGPS() {
+      const s = document.getElementById('regGpsStatus');
+      if (!navigator.geolocation) { if (s) s.innerText = '❌ Geolocation not supported by this browser.'; return; }
+      if (s) s.innerText = '⏳ Getting your location…';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById('regLat').value = pos.coords.latitude;
+          document.getElementById('regLng').value = pos.coords.longitude;
+          if (s) s.innerText = '✅ Location captured (' + pos.coords.latitude.toFixed(4) + ', ' + pos.coords.longitude.toFixed(4) + ')';
+        },
+        err => { if (s) s.innerText = '❌ ' + err.message; },
+        { enableHighAccuracy: true }
+      );
+    }
+
+    const userCity = {{ ((user.location or 'Vijayawada, India') if (user is defined and user) else 'Vijayawada, India')|tojson }};
+
+    let map, marker, mapInitialized = false;
+
+    function toggleMapWindow() {
+      const win = document.getElementById('mapWindow');
+      win.classList.toggle('active');
+
+      if (win.classList.contains('active') && !mapInitialized) {
+        setTimeout(() => {
+          map = L.map('map').setView([16.5062, 80.6480], 12);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+          }).addTo(map);
+
+          marker = L.marker([16.5062, 80.6480]).addTo(map);
+          map.invalidateSize();
+          mapInitialized = true;
+
+          geocodeUserCity(userCity);
+        }, 200);
+      }
+    }
+
+    async function geocodeUserCity(cityName) {
+      const statusText = document.getElementById("geoStatus");
+      if (!statusText) return;
+      try {
+        statusText.innerText = `🔍 Locating "${cityName}" on map...`;
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(cityName)}`);
+        const data = await res.json();
+
+        if (data && data.length > 0) {
+          const lat = parseFloat(data[0].lat);
+          const lon = parseFloat(data[0].lon);
+
+          map.setView([lat, lon], 13);
+          const pop = document.createElement('span');
+          pop.innerText = `📍 Registered Location: ${cityName}`;
+          marker.setLatLng([lat, lon]).bindPopup(pop).openPopup();
+          statusText.innerText = `✅ Map centered on registered city: ${cityName}`;
+        } else {
+          statusText.innerText = `⚠️ City "${cityName}" not found. Showing default map location.`;
+        }
+      } catch (err) {
+        console.error("Geocoding error:", err);
+        statusText.innerText = `📍 Showing location for: ${cityName}`;
+      }
+    }
+
+    function useDeviceGPS() {
+      const statusText = document.getElementById("geoStatus");
+      if (!navigator.geolocation) {
+        if (statusText) statusText.innerText = "❌ Geolocation is not supported by your browser.";
+        return;
+      }
+
+      if (statusText) statusText.innerText = "⏳ Acquiring device GPS Signal...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+
+          map.setView([lat, lng], 16);
+          marker.setLatLng([lat, lng]).bindPopup("📍 Your Live Device GPS Location").openPopup();
+          if (statusText) statusText.innerHTML = `✅ <strong>Live GPS Signal Active:</strong> Lat: <code>${lat.toFixed(4)}</code> | Lng: <code>${lng.toFixed(4)}</code>`;
+
+          fetch('/api/update_location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+            body: JSON.stringify({ latitude: lat, longitude: lng })
+          }).catch(err => console.error(err));
+        },
+        (err) => {
+          if (statusText) statusText.innerText = `❌ GPS Error: ${err.message}`;
+        },
+        { enableHighAccuracy: true }
+      );
+    }
+
+    // GLOBAL AI CHAT SCRIPT
+    function toggleAIChat() {
+      document.getElementById('aiChatWindow').classList.toggle('active');
+    }
+
+    function handleKeyPress(e) {
+      if (e.key === 'Enter') sendAIMessage();
+    }
+
+    async function sendAIMessage() {
+      const input = document.getElementById('aiUserPrompt');
+      const messagesContainer = document.getElementById('aiChatMessages');
+      const userText = input.value.trim();
+
+      if (!userText) return;
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'chat-msg user';
+      userBubble.innerText = userText;
+      messagesContainer.appendChild(userBubble);
+      input.value = '';
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+      try {
+        const response = await fetch('/api/ai_chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+          body: JSON.stringify({ message: userText })
+        });
+        const data = await response.json();
+
+        const botBubble = document.createElement('div');
+        botBubble.className = 'chat-msg bot';
+        botBubble.innerHTML = data.response;
+        messagesContainer.appendChild(botBubble);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      } catch (err) {
+        const errorBubble = document.createElement('div');
+        errorBubble.className = 'chat-msg bot';
+        errorBubble.innerText = "Sorry, I am having trouble connecting right now.";
+        messagesContainer.appendChild(errorBubble);
+      }
+    }
+
+    function toggleLoginPassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁️';
+    }
+  </script>
+</body>
+</html>
