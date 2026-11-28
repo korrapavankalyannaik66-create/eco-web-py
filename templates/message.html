@@ -1,1 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>EcoLoop - Inspector Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
 
+{% macro flashes() %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="alert alert-{{ category }}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+{% endmacro %}
+
+{% set all_people = people or [] %}
+{% set pending_people = all_people | selectattr('status', 'equalto', 'Pending') | list %}
+
+  {% if not authenticated %}
+  <div class="auth-page-container">
+    <div class="login-shell" style="max-width: 500px;">
+      <div class="login-topbar">
+        <a href="{{ url_for('home') }}" class="btn-back-home">
+          <span>🏠</span>
+          <span>← Back to Home</span>
+        </a>
+      </div>
+
+      <div class="login-box-card" style="width: 100%;">
+        <div>
+          <div class="login-box-header">
+            <div class="icon">🏛️</div>
+            <h3>Govt Inspector Portal</h3>
+            <p>{{ (data.name if data is defined and data.name else 'EcoLoop') }} Inspection &amp; Verification</p>
+          </div>
+
+          {{ flashes() }}
+          {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+          {% endif %}
+
+          {% if mode == 'register' %}
+          <form method="POST" action="{{ url_for('message_portal') }}" enctype="multipart/form-data">
+            <input type="hidden" name="auth_mode" value="register">
+            <input type="hidden" name="action" value="register">
+            <div class="auth-form-group"><label>Full Name</label><div class="auth-input-wrapper"><span class="icon">👤</span><input type="text" name="name" required placeholder="Officer Name"></div></div>
+            <div class="auth-form-group"><label>Username</label><div class="auth-input-wrapper"><span class="icon">🆔</span><input type="text" name="username" required placeholder="inspector_name"></div></div>
+            <div class="auth-form-group"><label>Badge Number</label><div class="auth-input-wrapper"><span class="icon">🪪</span><input type="text" name="badge_number" required placeholder="BADGE-1001"></div></div>
+            <div class="auth-form-group"><label>Official Email</label><div class="auth-input-wrapper"><span class="icon">✉️</span><input type="email" name="badge_verify_email" required placeholder="officer@ecoloop.gov.in"></div></div>
+            <div class="auth-form-group"><label>Mobile Number</label><div class="auth-input-wrapper"><span class="icon">📞</span><input type="tel" name="phone" required placeholder="9876543210"></div></div>
+            <div class="auth-form-group"><label>Upload Badge / ID Proof (JPG, PNG or PDF)</label><div class="auth-input-wrapper"><span class="icon">📄</span><input type="file" name="id_file" required accept=".jpg,.jpeg,.png,.pdf" style="padding-left: 42px;"></div></div>
+            <div class="auth-form-group">
+              <label>Password (min 8 chars)</label>
+              <div class="auth-input-wrapper has-toggle">
+                <span class="icon">🔒</span>
+                <input id="insp_reg_pw" type="password" name="password" required minlength="8" placeholder="••••••••">
+                <button type="button" class="password-toggle-btn" onclick="toggleMsgPw('insp_reg_pw', this)">👁️</button>
+              </div>
+            </div>
+            <button type="submit" class="btn-auth-submit">Register Inspector →</button>
+          </form>
+          <div class="login-card-footer">
+            <p>Already registered?</p>
+            <a href="{{ url_for('message_portal', mode='login') }}" class="btn-link">Back to Inspector Login</a>
+          </div>
+          {% else %}
+          <form method="POST" action="{{ url_for('message_portal') }}">
+            <input type="hidden" name="auth_mode" value="login">
+            <input type="hidden" name="action" value="login">
+            <div class="auth-form-group">
+              <label>Email or Username</label>
+              <div class="auth-input-wrapper">
+                <span class="icon">✉️</span>
+                <input type="text" name="username" placeholder="inspector_rao or inspector@demo.com" required autocomplete="off">
+              </div>
+            </div>
+            <div class="auth-form-group">
+              <label>Password</label>
+              <div class="auth-input-wrapper has-toggle">
+                <span class="icon">🔒</span>
+                <input id="insp_login_pw" type="password" name="password" placeholder="••••••••" required autocomplete="off">
+                <button type="button" class="password-toggle-btn" onclick="toggleMsgPw('insp_login_pw', this)">👁️</button>
+              </div>
+            </div>
+            <button type="submit" class="btn-auth-submit">Login as Inspector →</button>
+          </form>
+          <div class="login-card-footer">
+            <p>New Govt Inspector?</p>
+            <a href="{{ url_for('message_portal', mode='register') }}" class="btn-link">Register Inspector Account</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <header class="navbar">
+    <a href="{{ url_for('message_portal') }}" class="nav-brand">🏛️ EcoLoop Inspector</a>
+    <div class="nav-links">
+      <a href="{{ url_for('message_portal') }}">📋 Workstation</a>
+      <a href="{{ url_for('home') }}">🏠 Home</a>
+      <a href="{{ url_for('logout') }}" style="background: #fee2e2; color: #991b1b;">Logout</a>
+    </div>
+  </header>
+
+  <main class="container">
+    {{ flashes() }}
+    {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    {% if review_target %}
+      <div style="margin-bottom: 12px;">
+        <a href="{{ url_for('message_portal') }}" class="btn-link-sm">← Back to Workstation</a>
+      </div>
+      <h2>🔍 Review Account: {{ review_target.name }}</h2>
+      <div class="review-grid">
+        <div class="card kv">
+          <h3>Applicant Details</h3>
+          <p><strong>Role:</strong> {{ review_target.role }}</p>
+          <p><strong>Email:</strong> {{ review_target.email }}</p>
+          <p><strong>Phone:</strong> {{ review_target.phone or '-' }}</p>
+          <p><strong>Location:</strong> {{ review_target.location or '-' }}</p>
+          <p><strong>Govt ID:</strong> <code>{{ review_target.gov_id or '-' }}</code></p>
+          {% if review_target.role == 'Admin' %}
+            <p><strong>Company:</strong> {{ review_target.company_name or (review_company.name if review_company else '-') }}</p>
+            <p><strong>GST:</strong> <code>{{ review_target.company_gst or (review_company.gst if review_company else '-') }}</code></p>
+          {% endif %}
+          <p><strong>Status:</strong> {{ review_target.status }}</p>
+
+          {% if review_target.status == 'Pending' %}
+            <form method="POST" action="{{ url_for('message_approve_user', user_id=review_target.id) }}" style="margin-top: 14px;">
+              <button type="submit" class="btn-submit" style="width: auto; padding: 10px 18px;">✅ Approve Account</button>
+            </form>
+            <form method="POST" action="{{ url_for('message_reject_user', user_id=review_target.id) }}" style="margin-top: 12px;">
+              <div class="form-group">
+                <label>Rejection Reason</label>
+                <input type="text" name="reason" placeholder="Reason for rejection">
+              </div>
+              <button type="submit" class="btn-danger-sm">❌ Reject Account</button>
+            </form>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h3>📄 Uploaded ID Proof</h3>
+          {% if review_target.doc_file %}
+            {% if doc_kind == 'pdf' or review_target.doc_file.lower().endswith('.pdf') %}
+              <div class="doc-preview"><iframe src="{{ url_for('uploaded_doc', filename=review_target.doc_file) }}"></iframe></div>
+            {% else %}
+              <div class="doc-preview"><img src="{{ url_for('uploaded_doc', filename=review_target.doc_file) }}" alt="ID Proof"></div>
+            {% endif %}
+          {% else %}
+            <p style="font-size: 13px; color: #64748b;">No document attached.</p>
+          {% endif %}
+        </div>
+      </div>
+
+    {% else %}
+      <h2>🏛️ Inspector Workstation — {{ inspector.name }}</h2>
+
+      <div class="card" style="margin-top: 15px;">
+        <h3>🪪 Pending Verifications ({{ pending_people|length }})</h3>
+        <div class="data-table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Company / Location</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for u in pending_people %}
+              <tr>
+                <td><strong>{{ u.name }}</strong></td>
+                <td>{{ u.role }}</td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.company_name or u.location or '-' }}</td>
+                <td><a href="{{ url_for('message_portal', review_id=u.id) }}" class="btn-link-sm">Review</a></td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" style="text-align:center; color:#64748b;">No pending verifications.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>👥 Sellers &amp; Company Admins ({{ all_people|length }})</h3>
+        <div class="data-table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Company / Location</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for u in all_people %}
+              <tr>
+                <td><strong>{{ u.name }}</strong></td>
+                <td>{{ u.role }}</td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.company_name or u.location or '-' }}</td>
+                <td>{{ u.status }}</td>
+                <td>
+                  <a href="{{ url_for('message_portal', review_id=u.id) }}" class="btn-link-sm">Inspect</a>
+                  {% if u.status in ['Active', 'Suspended'] %}
+                  <form method="POST" action="{{ url_for('message_toggle_user', user_id=u.id) }}" style="display:inline; margin-left: 8px;">
+                    <button type="submit" style="background:none; border:0; color:#b91c1c; font-weight:700; font-size:11px; cursor:pointer;">Toggle Status</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" style="text-align:center; color:#64748b;">No sellers or company admins found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📦 Material Inspection Queue ({{ (transactions or [])|length }})</h3>
+        <div class="data-table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>ID</th><th>Seller</th><th>Company</th><th>Items</th><th>Payout</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for t in (transactions or []) %}
+              <tr>
+                <td><strong>{{ t.id }}</strong></td>
+                <td>{{ t.seller }}</td>
+                <td>{{ t.company }}</td>
+                <td><small>{{ t.items }}</small></td>
+                <td>₹{{ t.payout }}</td>
+                <td>{{ t.status }}</td>
+                <td>
+                  {% if t.status == 'In Progress' %}
+                  <form method="POST" action="{{ url_for('message_verify_tx', req_id=t.id) }}" style="display:inline;">
+                    <button type="submit" style="background:none; border:0; color:#15803d; font-weight:700; font-size:11px; cursor:pointer;">Verify</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" style="text-align:center; color:#64748b;">No pickup requests in queue.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </main>
+  {% endif %}
+
+  <script>
+    const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    document.querySelectorAll('form').forEach(f => {
+      if ((f.getAttribute('method') || '').toLowerCase() === 'post' && CSRF_TOKEN) {
+        const i = document.createElement('input');
+        i.type = 'hidden';
+        i.name = '_csrf';
+        i.value = CSRF_TOKEN;
+        f.appendChild(i);
+      }
+    });
+
+    function toggleMsgPw(id, btn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const show = el.type === 'password';
+      el.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁️';
+    }
+  </script>
+</body>
+</html>
